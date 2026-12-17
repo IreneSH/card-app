@@ -18,11 +18,13 @@
   body{margin:0;font-family:var(--font);background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
   .wrap{max-width:560px;margin:0 auto;padding:0 14px 100px}
   header{display:flex;align-items:center;justify-content:space-between;padding:18px 2px 10px}
-  h1{font-family:var(--serif);font-size:26px;font-weight:700;letter-spacing:4px;margin:0}
+  h1{font-family:var(--serif);font-size:26px;font-weight:700;letter-spacing:4px;margin:0;white-space:nowrap;flex-shrink:0}
   .hbtns{display:flex;gap:14px;align-items:center}
+  .hbtn.text{white-space:nowrap}
+  @media (max-width:400px){ h1{font-size:22px;letter-spacing:2px} .hbtns{gap:9px} #syncBadge{padding:3px 8px;font-size:11px} }
   .hbtn{background:none;border:none;font-size:18px;cursor:pointer;padding:2px;color:var(--ink);font-family:var(--font)}
   .hbtn.text{font-size:14px;color:var(--c-listed)}
-  #syncBadge{font-size:12px;border-radius:999px;padding:3px 10px;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--muted);font-family:var(--font)}
+  #syncBadge{white-space:nowrap;font-size:12px;border-radius:999px;padding:3px 10px;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--muted);font-family:var(--font)}
   #syncBadge.ok{color:var(--c-peer);border-color:var(--c-peer)}
   #syncBadge.err{color:var(--c-press);border-color:var(--c-press);font-weight:700}
   #syncBadge.syncing{color:var(--c-sales);border-color:var(--c-sales)}
@@ -62,6 +64,7 @@
   .photo-slot.ok{background:#E7F0EA;color:var(--c-peer);border-style:solid}
   .empty{text-align:center;margin-top:60px;color:var(--muted)}
   .empty .big{font-size:40px;margin:0}
+  .banner{background:#FFF4E5;border:1px solid #E7B36A;color:#7A4B00;border-radius:10px;padding:12px 14px;margin-bottom:12px;font-size:14px;line-height:1.7}
   h3{font-size:16px;margin:18px 0 8px}
   h3:first-child{margin-top:6px}
   .note{font-size:13px;color:var(--muted);margin-top:0;line-height:1.7}
@@ -152,6 +155,7 @@
     <div class="field">
       <label>GitHub Token</label>
       <input id="ghTokenInput" type="password" placeholder="github_pat_..." autocomplete="off">
+      <button class="lnk" style="color:#2F4B8F;margin-top:6px" onclick="togglePw('ghTokenInput')">顯示／隱藏 Token</button>
     </div>
     <div class="field">
       <label>資料 Repo（帳號/repo名稱）</label>
@@ -163,15 +167,19 @@
     <div class="field">
       <label>Anthropic API Key（選填）</label>
       <input id="apiKeyInput" type="password" placeholder="sk-ant-..." autocomplete="off">
+      <button class="lnk" style="color:#2F4B8F;margin-top:6px" onclick="togglePw('apiKeyInput')">顯示／隱藏 Key</button>
     </div>
     <div class="field">
       <label>辨識模型</label>
       <input id="modelInput" placeholder="claude-sonnet-4-6">
       <p class="note" style="margin-top:4px">預設 claude-sonnet-4-6（準確）。想省成本可改 claude-haiku-4-5-20251001。</p>
     </div>
+    <p class="note"><b>iPhone 提醒：</b>請用「加入主畫面」的圖示開啟名片庫。在 Safari 分頁裡開的網站，若累計 7 個 Safari 使用日都沒再互動，iOS 可能自動清掉它存在手機上的資料（連 Token 也會消失，但雲端名片不受影響）。主畫面 App 有自己的計時，一般不會被清；它的儲存空間通常也和 Safari 分開，所以在主畫面 App 裡要另外設定一次。</p>
     <p class="note">兩組憑證都只儲存在此裝置的瀏覽器內，不會出現在網頁程式碼或傳給第三方；名片資料只往你的 GitHub repo 傳。</p>
     <button class="btn btn-green btn-full" onclick="saveSettings()">儲存設定並連線</button>
-    <button class="btn btn-ghost btn-full" style="margin-top:10px" onclick="clearCreds()">清除此裝置上的憑證</button>
+    <button id="logoutBtn" class="btn btn-ghost btn-full" style="margin-top:10px" onclick="clearCreds()">登出此裝置</button>
+    <p class="note" style="margin-top:6px">登出只會清掉這支裝置上的憑證與暫存資料，GitHub 上的名片不受影響。</p>
+    <p class="note" style="margin-top:14px;color:#9CA3AF">版本 2026-12-16｜安全同步版（先讀雲端、合併後再寫入，不會用舊資料覆蓋雲端）</p>
   </div>
 </div>
 
@@ -181,7 +189,7 @@
 const CATEGORIES = ["上市公司","同業","業務","記者","分析師","客戶/通路","其他"];
 const CAT_HEX = {"上市公司":"#2F4B8F","同業":"#0E7A6F","業務":"#B07B1E","記者":"#A84455","分析師":"#6B4FA0","客戶/通路":"#3D7A9E","其他":"#6B7280"};
 const LS_CARDS="cardlib-cards-v1", LS_KEY="cardlib-apikey", LS_MODEL="cardlib-model";
-const LS_GHTOKEN="cardlib-gh-token", LS_GHREPO="cardlib-gh-repo";
+const LS_GHTOKEN="cardlib-gh-token", LS_GHREPO="cardlib-gh-repo", LS_BASE="cardlib-base-v1";
 const DATA_PATH="cards.json";
 const FIELDS = [
   ["nameZh","中文姓名"],["nameEn","英文姓名"],
@@ -196,7 +204,7 @@ const ALL_KEYS = FIELDS.map(f=>f[0]).concat(["category","notes"]);
 let cards=[], catFilter="全部", editingId=null, formCategory="其他";
 let listLimit=6;
 let imgFront=null, imgBack=null;
-let ghSha=null, syncing=false, pendingSync=false;
+let base=[], syncing=false, pendingSync=false, lastSync=0, lastErr="";
 
 // ---------- 工具 ----------
 const $ = id => document.getElementById(id);
@@ -204,7 +212,14 @@ const esc = s => String(s==null?"":s).replace(/[&<>"']/g, m=>({"&":"&amp;","<":"
 function toast(t,ms){ const el=$("toast"); el.textContent=t; el.style.display="block"; clearTimeout(toast._t); toast._t=setTimeout(()=>el.style.display="none",ms||2500); }
 function newId(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
 function today(){ return new Date().toISOString().slice(0,10); }
-function b64encode(str){ return btoa(String.fromCharCode(...new TextEncoder().encode(str))); }
+function b64encode(str){
+  // 分段轉換：一次展開太多參數會超過瀏覽器上限（iPhone 約 6.5 萬，電腦約 12 萬），名片多了就會寫入失敗
+  const bytes=new TextEncoder().encode(str); let bin=""; const CH=0x8000;
+  for(let i=0;i<bytes.length;i+=CH) bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+CH));
+  return btoa(bin);
+}
+// 一張名片一行：檔案較小，而且在 GitHub 的 History 裡每次變動一目了然（方便萬一要找回舊版本）
+const serialize=arr=>arr.length?("[\n"+arr.map(c=>JSON.stringify(c)).join(",\n")+"\n]\n"):"[]\n";
 function b64decode(b64){ return new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\n/g,"")), c=>c.charCodeAt(0))); }
 
 // ---------- 憑證 ----------
@@ -220,79 +235,131 @@ const ghHeaders =()=>({ "Authorization":"Bearer "+getGhToken(), "Accept":"applic
 function setSync(state, extra){
   const b=$("syncBadge");
   b.className="";
-  if(state==="ok"){ b.classList.add("ok"); b.textContent="☁ 已同步"; }
+  if(state==="ok"){ b.classList.add("ok"); b.textContent="☁ 已同步 · "+cards.length+" 筆"; }
   else if(state==="syncing"){ b.classList.add("syncing"); b.textContent="☁ 同步中…"; }
   else if(state==="err"){ b.classList.add("err"); b.textContent="⚠ 未同步（點我重試）"; }
-  else if(state==="local"){ b.textContent="⚙ 未設定雲端"; }
-  if(extra) b.title=extra;
+  else if(state==="local"){ b.classList.add("err"); b.textContent="⚠ 未連線（點我設定）"; }
+  b.title=extra||"";
 }
 
-// ---------- 雲端載入 / 儲存 ----------
-function cacheLocal(){ try{ localStorage.setItem(LS_CARDS, JSON.stringify(cards)); }catch(e){} }
-function loadLocalCache(){ try{ return JSON.parse(localStorage.getItem(LS_CARDS)||"[]"); }catch(e){ return []; } }
+// ---------- 雲端同步：先讀雲端 → 三方合併 → 再寫入 ----------
+// 原則：絕不拿「這支裝置的整份資料」去覆蓋雲端。
+// 每次同步都先讀雲端最新內容，再把這支裝置自上次同步以來的新增／修改／刪除套上去，最後才寫回。
+const clone=x=>JSON.parse(JSON.stringify(x));
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 
-async function cloudLoad(){
-  cards = loadLocalCache();
-  renderList();
-  if(!ghReady()){ setSync("local"); return; }
-  setSync("syncing");
+function loadLocal(){
+  try{ cards=JSON.parse(localStorage.getItem(LS_CARDS)||"[]"); }catch(e){ cards=[]; }
+  try{ base=JSON.parse(localStorage.getItem(LS_BASE)||"[]"); }catch(e){ base=[]; }
+  if(!Array.isArray(cards)) cards=[];
+  if(!Array.isArray(base)) base=[];
+}
+function cacheLocal(){
   try{
-    const r = await fetch(ghUrl(), {headers: ghHeaders()});
-    if(r.status===404){
-      ghSha=null;
-      if(cards.length>0){ await cloudSave(); } else { setSync("ok","repo 已連線，尚無資料檔"); }
-      return;
-    }
-    if(r.status===401||r.status===403) throw new Error("Token 無效或權限不足");
-    if(!r.ok) throw new Error("GitHub 回應 "+r.status);
-    const j = await r.json();
-    ghSha = j.sha;
-    const remote = JSON.parse(b64decode(j.content));
-    if(Array.isArray(remote)){
-      // 雲端為主；若本機快取有雲端沒有的 id（離線期間新增），合併後回寫
-      const remoteIds = new Set(remote.map(c=>c.id));
-      const localOnly = cards.filter(c=>!remoteIds.has(c.id));
-      cards = localOnly.concat(remote);
-      cacheLocal();
-      renderList();
-      if(localOnly.length>0){ toast(`合併 ${localOnly.length} 筆離線資料，回寫雲端`); await cloudSave(); }
-      else setSync("ok");
-    }
-  }catch(e){
-    setSync("err", e.message);
-    toast("雲端讀取失敗，暫用本機快取："+e.message, 4500);
-  }
+    localStorage.setItem(LS_CARDS,JSON.stringify(cards));
+    localStorage.setItem(LS_BASE,JSON.stringify(base));
+  }catch(e){}
 }
 
-async function cloudSave(){
-  cacheLocal();
-  if(!ghReady()){ setSync("local"); return; }
-  if(syncing){ pendingSync=true; return; }
+// base＝上次同步時雲端的內容；local＝這支裝置現在的內容；remote＝雲端最新內容
+function merge3(base,local,remote,noGuard){
+  const bMap=new Map(base.map(c=>[c.id,c]));
+  const lMap=new Map(local.map(c=>[c.id,c]));
+  const rIds=new Set(remote.map(c=>c.id));
+  // 異常防護：雲端突然少了一大批「這支裝置還有」的名片（例如被誤蓋掉）→ 不跟著刪，反而補回雲端
+  const vanished=base.filter(c=>!rIds.has(c.id)&&lMap.has(c.id)).length;
+  const anomaly=!noGuard&&(vanished>Math.max(3,base.length*0.2)||(remote.length===0&&vanished>0));
+  const out=[], seen=new Set();
+  for(const r of remote){
+    seen.add(r.id);
+    const b=bMap.get(r.id), l=lMap.get(r.id);
+    if(b&&!l) continue;                      // 這支裝置刪掉的
+    if(b&&l&&!same(l,b)) out.push(l);        // 這支裝置改過的 → 以這支為準
+    else out.push(r);                        // 其餘以雲端為準（含其他裝置的修改）
+  }
+  const add=[];
+  for(const l of local){
+    if(seen.has(l.id)) continue;
+    const b=bMap.get(l.id);
+    if(!b) add.push(l);                      // 這支裝置新增的
+    else if(!same(l,b)) add.push(l);         // 雲端刪了、但這支裝置改過 → 保留
+    else if(anomaly) add.push(l);            // 雲端異常大量消失 → 保留本機副本
+    // 其餘：其他裝置刪除、這支沒動過 → 跟著刪
+  }
+  return {merged:add.concat(out), anomaly, vanished};
+}
+
+async function ghGet(){
+  const r=await fetch(ghUrl(),{headers:ghHeaders(),cache:"no-store"});
+  if(r.status===404){
+    // 404 可能是「repo 不存在／Token 沒授權這個 repo」，也可能是「repo 在，但還沒有 cards.json」
+    const rr=await fetch(`https://api.github.com/repos/${getGhRepo()}`,{headers:ghHeaders(),cache:"no-store"});
+    if(rr.status===200) return {sha:null,arr:[],fixed:false};
+    if(rr.status===401||rr.status===403) throw new Error("Token 無效，或沒有權限");
+    throw new Error("找不到 repo「"+getGhRepo()+"」：請檢查名稱（帳號/card-data），以及 Token 有沒有勾選這個 repo");
+  }
+  if(r.status===401||r.status===403) throw new Error("Token 無效、已過期，或沒有這個 repo 的權限");
+  if(!r.ok) throw new Error("GitHub 回應 "+r.status);
+  const j=await r.json();
+  let arr;
+  if(!j.content){
+    if(j.size>0) throw new Error("cards.json 超過 1MB，需要升級讀取方式，已停止同步");
+    arr=[];
+  }else{
+    try{ arr=JSON.parse(b64decode(j.content)); }
+    catch(e){ throw new Error("cards.json 內容無法解析，已停止同步以免覆蓋"); }
+  }
+  if(!Array.isArray(arr)) throw new Error("cards.json 格式不是陣列，已停止同步以免覆蓋");
+  arr=arr.filter(c=>c&&typeof c==="object");
+  let fixed=false;
+  arr.forEach(c=>{ if(!c.id){ c.id=newId(); fixed=true; } });
+  return {sha:j.sha,arr,fixed};
+}
+
+async function syncNow(){
+  if(!ghReady()){ setSync("local"); renderList(); return false; }
+  if(syncing){ pendingSync=true; return false; }
   syncing=true; setSync("syncing");
+  let ok=false, errMsg="";
   try{
-    const body = { message:"update cards "+new Date().toISOString(), content: b64encode(JSON.stringify(cards,null,1)) };
-    if(ghSha) body.sha = ghSha;
-    let r = await fetch(ghUrl(), {method:"PUT", headers:ghHeaders(), body:JSON.stringify(body)});
-    if(r.status===409||r.status===422){
-      const g = await fetch(ghUrl(), {headers:ghHeaders()});
-      if(g.ok){ const gj=await g.json(); body.sha=gj.sha; }
-      r = await fetch(ghUrl(), {method:"PUT", headers:ghHeaders(), body:JSON.stringify(body)});
+    for(let attempt=0; attempt<3 && !ok; attempt++){
+      const snapshot=clone(cards);
+      const remote=await ghGet();
+      const res=merge3(base,snapshot,remote.arr);
+      const merged=res.merged;
+      const dirty=remote.fixed||!same(merged,remote.arr);
+      if(dirty && !(remote.sha===null && merged.length===0)){
+        const body={message:"update cards "+new Date().toISOString(),content:b64encode(serialize(merged))};
+        if(remote.sha) body.sha=remote.sha;
+        const r=await fetch(ghUrl(),{method:"PUT",headers:ghHeaders(),body:JSON.stringify(body)});
+        if(r.status===409||r.status===422) continue;   // 讀取之後雲端又被改過 → 重新讀取、重新合併
+        if(r.status===401||r.status===403) throw new Error("Token 沒有寫入權限（Contents 要設為 Read and write）");
+        if(!r.ok) throw new Error("GitHub 寫入失敗（"+r.status+"）");
+      }
+      // 同步期間若你又改了東西，疊回去（下一輪同步會送出）
+      cards=merge3(snapshot,cards,merged,true).merged;
+      base=clone(merged);
+      lastSync=Date.now();
+      if(res.anomaly) toast(`⚠️ 雲端名片一度少了 ${res.vanished} 筆，已保留這支裝置的副本並補回雲端`,7000);
+      ok=true;
     }
-    if(!r.ok) throw new Error("GitHub 回應 "+r.status);
-    const j = await r.json();
-    ghSha = j.content.sha;
-    setSync("ok");
+    if(!ok) throw new Error("連續寫入衝突，請稍後再試");
   }catch(e){
-    setSync("err", e.message);
-    toast("⚠️ 雲端同步失敗，資料暫存本機。點上方「未同步」重試："+e.message, 5000);
+    errMsg=(e instanceof TypeError)?"網路連線失敗，請確認網路":(e.message||String(e));
   }
-  syncing=false;
-  if(pendingSync){ pendingSync=false; cloudSave(); }
+  syncing=false; lastErr=ok?"":errMsg;
+  cacheLocal(); renderList();
+  if(ok) setSync("ok");
+  else{ setSync("err",errMsg); toast("⚠️ 雲端同步失敗（資料先暫存在這支裝置）："+errMsg,6500); }
+  if(pendingSync){ pendingSync=false; syncNow(); }
+  return ok;
 }
 
+const cloudSave=()=>{ cacheLocal(); return syncNow(); };
+const cloudLoad=()=>syncNow();
 function manualSync(){
   if(!ghReady()){ go("settings"); return; }
-  cloudLoad();
+  syncNow();
 }
 
 // ---------- 導覽 ----------
@@ -348,8 +415,19 @@ function dupOf(c, excludeId, pool){
   return null;
 }
 
+function connBanner(){
+  if(!ghReady()){
+    return `<div class="banner">⚠️ 這支裝置尚未連線雲端（瀏覽器可能清掉了網站資料）。<b>你的名片仍在 GitHub 的 card-data repo，沒有消失。</b>請到 ⚙ 重新貼上 GitHub Token 與 Repo 名稱，名片就會全部回來。<br><button class="btn btn-dark" style="margin-top:8px" onclick="go('settings')">前往設定</button></div>`;
+  }
+  if(lastErr && cards.length===0){
+    return `<div class="banner">⚠️ 目前讀不到雲端名片：<b>${esc(lastErr)}</b><br>名片沒有消失，只是這支裝置暫時連不上。請檢查網路，或到 ⚙ 確認 Token 與 Repo 名稱。<br><button class="btn btn-dark" style="margin-top:8px" onclick="manualSync()">重試</button> <button class="btn btn-ghost" style="margin-top:8px" onclick="go('settings')">前往設定</button></div>`;
+  }
+  return "";
+}
+
 function renderList(){
   renderChips();
+  const banner=connBanner();
   const q=$("searchBox").value.trim().toLowerCase();
   const list=cards.filter(c=>{
     if(catFilter!=="全部" && c.category!==catFilter) return false;
@@ -358,14 +436,16 @@ function renderList(){
       .some(k=>String(c[k]||"").toLowerCase().includes(q));
   });
   if(cards.length===0){
-    $("cardList").innerHTML=`<div class="empty"><p class="big">🗂️</p><p style="font-size:15px">還沒有名片。按右下角「＋」拍第一張，<br>或到「⇅」批次匯入 JSON。<br><br>首次使用請先到 ⚙ 完成雲端設定。</p></div>`;
+    if(banner){ $("cardList").innerHTML=banner; return; }
+    if(syncing){ $("cardList").innerHTML=`<div class="empty"><p class="big">☁️</p><p style="font-size:15px">讀取雲端名片中…</p></div>`; return; }
+    $("cardList").innerHTML=`<div class="empty"><p class="big">🗂️</p><p style="font-size:15px">還沒有名片。按右下角「＋」拍第一張，<br>或到「⇅」批次匯入 JSON。</p></div>`;
     return;
   }
   if(list.length===0){
-    $("cardList").innerHTML=`<p style="text-align:center;color:var(--muted);margin-top:40px">找不到符合「${esc(q)}」的名片</p>`;
+    $("cardList").innerHTML=banner+`<p style="text-align:center;color:var(--muted);margin-top:40px">找不到符合「${esc(q)}」的名片</p>`;
     return;
   }
-  $("cardList").innerHTML=list.slice(0,listLimit).map(c=>{
+  $("cardList").innerHTML=banner+list.slice(0,listLimit).map(c=>{
     const col=CAT_HEX[c.category]||"#6B7280";
     let contact="";
     if(c.officePhone) contact+=`<div>☎️ <a href="${telHref(c.officePhone,c.ext)}">${esc(c.officePhone)}${c.ext?`（分機 ${esc(c.ext)}）`:""}</a></div>`;
@@ -422,6 +502,7 @@ function renderFormCats(){
   }).join("");
 }
 function startAdd(){
+  if(!ghReady()){ toast("請先到 ⚙ 連線雲端才能新增名片（否則資料只會留在這支手機，可能被清掉）",5000); go("settings"); return; }
   editingId=null; imgFront=null; imgBack=null;
   $("photoSection").classList.remove("hidden");
   updateSlots(); updateRecogHint();
@@ -562,6 +643,7 @@ function exportCSV(){
 }
 function doImport(text){
   if(!text||!text.trim()){ toast("沒有內容可匯入"); return; }
+  if(!ghReady()){ toast("請先到 ⚙ 連線雲端再匯入（資料要寫進雲端才安全）",5000); go("settings"); return; }
   try{
     const arr=JSON.parse(text);
     if(!Array.isArray(arr)) throw new Error("格式須為 JSON 陣列");
@@ -601,22 +683,42 @@ function saveSettings(){
   const k=$("apiKeyInput").value.trim();
   const m=$("modelInput").value.trim()||"claude-sonnet-4-6";
   if(t) localStorage.setItem(LS_GHTOKEN,t); 
-  if(r) localStorage.setItem(LS_GHREPO,r);
+  if(r){
+    if(getGhRepo()&&getGhRepo()!==r&&base.length>0){ base=[]; cacheLocal(); }  // 換了 repo：不沿用舊的同步基準（只做合併，不會刪除任何名片）
+    localStorage.setItem(LS_GHREPO,r);
+  }
   if(k) localStorage.setItem(LS_KEY,k);
   localStorage.setItem(LS_MODEL,m);
   toast("設定已儲存，連線中…");
   go("list");
-  cloudLoad();
+  syncNow().then(ok=>{ if(ok) toast(`已連線：雲端共有 ${cards.length} 筆名片`,4500); });
 }
+function togglePw(id){ const el=$(id); el.type=(el.type==="password")?"text":"password"; }
 function clearCreds(){
-  [LS_GHTOKEN,LS_GHREPO,LS_KEY].forEach(k=>localStorage.removeItem(k));
+  const b=$("logoutBtn");
+  if(ghReady() && !same(cards,base)){ toast("還有尚未同步到雲端的變更，請等右上角顯示「已同步」再登出",5000); return; }
+  if(!b.dataset.confirm){
+    b.dataset.confirm="1"; b.textContent="再按一次確認登出";
+    setTimeout(()=>{ delete b.dataset.confirm; b.textContent="登出此裝置"; },4000);
+    return;
+  }
+  delete b.dataset.confirm; b.textContent="登出此裝置";
+  [LS_GHTOKEN,LS_GHREPO,LS_KEY,LS_CARDS,LS_BASE].forEach(k=>localStorage.removeItem(k));
+  cards=[]; base=[]; lastErr="";
   $("ghTokenInput").value=""; $("ghRepoInput").value=""; $("apiKeyInput").value="";
   setSync("local");
-  toast("已清除此裝置上的所有憑證");
+  toast("已登出，這支裝置上的憑證與暫存名片已清除（雲端名片不受影響）",4500);
 }
 
 // ---------- 啟動 ----------
-cloudLoad();
+loadLocal();
+syncNow();
+renderList();
+try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
+// 從背景回到前景（例如主畫面 App 放了一陣子）時，若距離上次同步超過 30 秒就重新對一次
+document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden && ghReady() && Date.now()-lastSync>30000) syncNow();
+});
 </script>
 </body>
 </html>
